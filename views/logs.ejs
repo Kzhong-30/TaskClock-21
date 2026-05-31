@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>任务执行日志 - <%= job.name %>
+    </title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .header {
+            color: white;
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            font-size: 2em;
+            margin-bottom: 10px;
+        }
+
+        .back-link {
+            color: white;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 15px;
+        }
+
+        .card {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            margin-bottom: 20px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.1);
+        }
+
+        .job-info {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+        }
+
+        .info-item {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 10px;
+        }
+
+        .info-item label {
+            display: block;
+            font-size: 12px;
+            color: #666;
+            margin-bottom: 5px;
+        }
+
+        .info-item value {
+            font-size: 16px;
+            font-weight: 600;
+            color: #333;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 15px;
+        }
+
+        th,
+        td {
+            padding: 12px 15px;
+            text-align: left;
+            border-bottom: 1px solid #e0e0e0;
+        }
+
+        th {
+            background: #f8f9fa;
+            font-weight: 600;
+            color: #333;
+        }
+
+        tr:hover {
+            background: #f8f9fa;
+        }
+
+        .status-badge {
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .status-success {
+            background: #d1fae5;
+            color: #059669;
+        }
+
+        .status-failed {
+            background: #fee2e2;
+            color: #dc2626;
+        }
+
+        .status-running {
+            background: #dbeafe;
+            color: #2563eb;
+        }
+
+        .status-pending {
+            background: #fef3c7;
+            color: #d97706;
+        }
+
+        .output-box {
+            background: #1e293b;
+            color: #e2e8f0;
+            padding: 15px;
+            border-radius: 8px;
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+            max-height: 200px;
+            overflow-y: auto;
+            white-space: pre-wrap;
+            word-break: break-all;
+        }
+
+        .error-box {
+            background: #fef2f2;
+            color: #dc2626;
+            padding: 15px;
+            border-radius: 8px;
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+            max-height: 200px;
+            overflow-y: auto;
+            white-space: pre-wrap;
+            word-break: break-all;
+        }
+
+        .pagination {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        .pagination a {
+            padding: 8px 16px;
+            background: #667eea;
+            color: white;
+            text-decoration: none;
+            border-radius: 8px;
+        }
+
+        .pagination a.disabled {
+            background: #ccc;
+            pointer-events: none;
+        }
+
+        .pagination span {
+            padding: 8px 16px;
+            color: #666;
+        }
+
+        h2 {
+            color: #333;
+            margin-bottom: 20px;
+            font-size: 1.5em;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <div class="header">
+            <a href="/" class="back-link">← 返回任务列表</a>
+            <h1>📝 任务执行日志</h1>
+        </div>
+
+        <div class="card">
+            <h2>任务信息</h2>
+            <div class="job-info">
+                <div class="info-item">
+                    <label>任务名称</label>
+                    <value>
+                        <%= job.name %>
+                    </value>
+                </div>
+                <div class="info-item">
+                    <label>Cron 表达式</label>
+                    <value><code><%= job.cronExpression %></code></value>
+                </div>
+                <div class="info-item">
+                    <label>时区</label>
+                    <value>
+                        <%= job.timezone %>
+                    </value>
+                </div>
+                <div class="info-item">
+                    <label>状态</label>
+                    <value>
+                        <%= job.isEnabled ? '启用' : '停用' %>
+                    </value>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <h2>执行日志 (<%= total %> 条记录)</h2>
+            <table>
+                <thead>
+                    <tr>
+                        <th>执行时间</th>
+                        <th>耗时</th>
+                        <th>状态</th>
+                        <th>重试次数</th>
+                        <th>输出 / 错误</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <% if (data && data.length> 0) { %>
+                        <% data.forEach(function(log) { %>
+                            <tr>
+                                <td>
+                                    <%= new Date(log.startTime).toLocaleString('zh-CN') %>
+                                </td>
+                                <td>
+                                    <%= log.duration ? log.duration + 'ms' : '-' %>
+                                </td>
+                                <td><span class="status-badge status-<%= log.status %>">
+                                        <%= log.status==='success' ? '成功' : log.status==='failed' ? '失败' :
+                                            log.status==='running' ? '执行中' : '等待中' %>
+                                    </span></td>
+                                <td>
+                                    <%= log.retryAttempt %>
+                                </td>
+                                <td>
+                                    <% if (log.output) { %>
+                                        <div class="output-box">
+                                            <%= log.output %>
+                                        </div>
+                                        <% } %>
+                                            <% if (log.errorStack) { %>
+                                                <div class="error-box">
+                                                    <%= log.errorStack %>
+                                                </div>
+                                                <% } %>
+                                                    <% if (!log.output && !log.errorStack) { %>
+                                                        -
+                                                        <% } %>
+                                </td>
+                            </tr>
+                            <% }); %>
+                                <% } else { %>
+                                    <tr>
+                                        <td colspan="5" style="text-align: center; color: #999;">暂无执行日志</td>
+                                    </tr>
+                                    <% } %>
+                </tbody>
+            </table>
+
+            <% if (totalPages> 1) { %>
+                <div class="pagination">
+                    <% if (page> 1) { %>
+                        <a href="?page=<%= page - 1 %>&limit=<%= limit %>">上一页</a>
+                        <% } else { %>
+                            <a href="#" class="disabled">上一页</a>
+                            <% } %>
+                                <span>第 <%= page %> 页 / 共 <%= totalPages %> 页</span>
+                                <% if (page < totalPages) { %>
+                                    <a href="?page=<%= page + 1 %>&limit=<%= limit %>">下一页</a>
+                                    <% } else { %>
+                                        <a href="#" class="disabled">下一页</a>
+                                        <% } %>
+                </div>
+                <% } %>
+        </div>
+    </div>
+</body>
+
+</html>

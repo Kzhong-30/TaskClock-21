@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>任务调度系统</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .header {
+            color: white;
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        .card {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            margin-bottom: 20px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.1);
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 600;
+            color: #333;
+        }
+
+        .form-group input,
+        .form-group textarea {
+            width: 100%;
+            padding: 10px 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 14px;
+            transition: border-color 0.3s;
+        }
+
+        .form-group input:focus,
+        .form-group textarea:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s;
+            font-size: 14px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-success {
+            background: #10b981;
+            color: white;
+        }
+
+        .btn-warning {
+            background: #f59e0b;
+            color: white;
+        }
+
+        .btn-danger {
+            background: #ef4444;
+            color: white;
+        }
+
+        .btn-info {
+            background: #3b82f6;
+            color: white;
+        }
+
+        .btn-small {
+            padding: 6px 12px;
+            font-size: 12px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 15px;
+        }
+
+        th,
+        td {
+            padding: 12px 15px;
+            text-align: left;
+            border-bottom: 1px solid #e0e0e0;
+        }
+
+        th {
+            background: #f8f9fa;
+            font-weight: 600;
+            color: #333;
+        }
+
+        tr:hover {
+            background: #f8f9fa;
+        }
+
+        .status-badge {
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .status-enabled {
+            background: #d1fae5;
+            color: #059669;
+        }
+
+        .status-disabled {
+            background: #fee2e2;
+            color: #dc2626;
+        }
+
+        .actions {
+            display: flex;
+            gap: 8px;
+        }
+
+        h2 {
+            color: #333;
+            margin-bottom: 20px;
+            font-size: 1.5em;
+        }
+
+        .toast {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            padding: 15px 25px;
+            border-radius: 8px;
+            color: white;
+            font-weight: 600;
+            z-index: 1000;
+            animation: slideIn 0.3s ease-out;
+            max-width: 400px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+        }
+
+        .toast-success {
+            background: #10b981;
+        }
+
+        .toast-error {
+            background: #ef4444;
+        }
+
+        .toast-info {
+            background: #3b82f6;
+        }
+
+        @keyframes slideIn {
+            from {
+                transform: translateX(100%);
+                opacity: 0;
+            }
+
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+
+        .toast-close {
+            margin-left: 15px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        .error-details {
+            font-size: 12px;
+            margin-top: 5px;
+            opacity: 0.9;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🔧 任务调度系统</h1>
+            <p>NestJS + Bull + Redis 定时任务管理平台</p>
+        </div>
+
+        <div class="card">
+            <h2>➕ 创建新任务</h2>
+            <form id="createJobForm">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>任务名称</label>
+                        <input type="text" name="name" required placeholder="例如：每日数据备份">
+                    </div>
+                    <div class="form-group">
+                        <label>Cron 表达式</label>
+                        <input type="text" name="cronExpression" required placeholder="例如：0 0 * * *">
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>时区</label>
+                        <input type="text" name="timezone" value="Asia/Shanghai" placeholder="例如：Asia/Shanghai">
+                    </div>
+                    <div class="form-group">
+                        <label>任务类型</label>
+                        <input type="text" name="payloadType" placeholder="backup / report / default">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>任务描述</label>
+                    <textarea name="description" rows="2" placeholder="任务描述..."></textarea>
+                </div>
+                <button type="submit" class="btn btn-primary">创建任务</button>
+            </form>
+        </div>
+
+        <div class="card">
+            <h2>📋 任务列表</h2>
+            <table>
+                <thead>
+                    <tr>
+                        <th>任务名称</th>
+                        <th>Cron 表达式</th>
+                        <th>下次执行时间</th>
+                        <th>状态</th>
+                        <th>最近执行结果</th>
+                        <th>操作</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <% if (jobs && jobs.length> 0) { %>
+                        <% jobs.forEach(function(job) { %>
+                            <tr>
+                                <td><strong>
+                                        <%= job.name %>
+                                    </strong><br><small>
+                                        <%= job.description || '' %>
+                                    </small></td>
+                                <td><code><%= job.cronExpression %></code></td>
+                                <td>
+                                    <%= job.nextRunAt ? new Date(job.nextRunAt).toLocaleString('zh-CN') : '-' %>
+                                </td>
+                                <td><span
+                                        class="status-badge <%= job.isEnabled ? 'status-enabled' : 'status-disabled' %>">
+                                        <%= job.isEnabled ? '启用' : '停用' %>
+                                    </span></td>
+                                <td>
+                                    <% if (job.lastExecutionResult) { %>
+                                        <span
+                                            class="status-badge <%= job.lastExecutionResult.status === 'success' ? 'status-enabled' : 'status-disabled' %>">
+                                            <%= job.lastExecutionResult.status==='success' ? '成功' : '失败' %>
+                                        </span>
+                                        <br><small>
+                                            <%= job.lastExecutionResult.message %>
+                                        </small>
+                                        <% } else { %>
+                                            <span style="color: #999;">未执行</span>
+                                            <% } %>
+                                </td>
+                                <td>
+                                    <div class="actions">
+                                        <button class="btn btn-small btn-warning"
+                                            onclick="toggleJob('<%= job.id %>')">切换</button>
+                                        <button class="btn btn-small btn-success"
+                                            onclick="triggerJob('<%= job.id %>')">触发</button>
+                                        <button class="btn btn-small btn-info"
+                                            onclick="viewLogs('<%= job.id %>')">日志</button>
+                                        <button class="btn btn-small btn-danger"
+                                            onclick="deleteJob('<%= job.id %>')">删除</button>
+                                    </div>
+                                </td>
+                            </tr>
+                            <% }); %>
+                                <% } else { %>
+                                    <tr>
+                                        <td colspan="6" style="text-align: center; color: #999;">暂无任务</td>
+                                    </tr>
+                                    <% } %>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <script>
+        function showToast(message, type = 'info', details = null) {
+            const existingToast = document.querySelector('.toast');
+            if (existingToast) existingToast.remove();
+
+            const toast = document.createElement('div');
+            toast.className = `toast toast-${type}`;
+
+            let html = `<span>${message}</span><span class="toast-close" onclick="this.parentElement.remove()">&times;</span>`;
+            if (details && Array.isArray(details) && details.length > 0) {
+                html += `<div class="error-details">${details.join('<br>')}</div>`;
+            } else if (details && typeof details === 'string') {
+                html += `<div class="error-details">${details}</div>`;
+            }
+
+            toast.innerHTML = html;
+            document.body.appendChild(toast);
+
+            setTimeout(() => toast.remove(), 5000);
+        }
+
+        async function request(url, options = {}) {
+            try {
+                const response = await fetch(url, {
+                    headers: { 'Content-Type': 'application/json' },
+                    ...options
+                });
+                const result = await response.json();
+
+                if (response.ok) {
+                    showToast('操作成功！', 'success');
+                    setTimeout(() => location.reload(), 800);
+                } else {
+                    const errorMsg = result.message || '未知错误';
+                    const errors = result.errors && result.errors.length > 1 ? result.errors : null;
+                    showToast(`操作失败：${errorMsg}`, 'error', errors);
+                }
+            } catch (error) {
+                showToast(`请求失败：${error.message}`, 'error');
+            }
+        }
+
+        document.getElementById('createJobForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const formData = new FormData(e.target);
+            const payload = { type: formData.get('payloadType') || 'default' };
+            await request('/jobs', {
+                method: 'POST',
+                body: JSON.stringify({
+                    name: formData.get('name'),
+                    description: formData.get('description'),
+                    cronExpression: formData.get('cronExpression'),
+                    timezone: formData.get('timezone'),
+                    payload,
+                    isEnabled: true
+                })
+            });
+        });
+
+        function toggleJob(id) {
+            request(`/jobs/${id}/toggle`, { method: 'POST' });
+        }
+
+        function triggerJob(id) {
+            request(`/jobs/${id}/trigger`, { method: 'POST' });
+        }
+
+        function deleteJob(id) {
+            if (confirm('确定要删除这个任务吗？')) {
+                request(`/jobs/${id}`, { method: 'DELETE' });
+            }
+        }
+
+        function viewLogs(id) {
+            window.location.href = `/jobs/${id}/logs`;
+        }
+    </script>
+</body>
+
+</html>
